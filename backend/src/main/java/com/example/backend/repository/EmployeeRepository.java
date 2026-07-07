@@ -13,5 +13,11 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
     List<Employee> findByNameContainingIgnoreCaseOrEmailContainingIgnoreCase(String name, String email);
     
     // Tìm kiếm nhân viên theo phòng ban
-    List<Employee> findByDepartmentIgnoreCase(String department);
+    List<Employee> findByDepartmentNameIgnoreCase(String departmentName);
+
+    // Kiểm tra trùng lặp Email
+    boolean existsByEmailIgnoreCase(String email);
+
+    // Kiểm tra trùng lặp Email ngoại trừ nhân viên hiện tại
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
 }

@@ -5,17 +5,21 @@ import {
   deleteEmployee, 
   setSearchTerm, 
   setDepartmentFilter,
-  setSelectedEmployee
+  setSelectedEmployee,
+  fetchDepartments
 } from '../store/employeeSlice';
 import { Search, Plus, Eye, Edit2, Trash2, Users, AlertCircle, RefreshCw } from 'lucide-react';
 
-const DEPARTMENTS = ['ALL', 'Training', 'HR', 'IT', 'Sales', 'Marketing', 'Finance'];
-
 export default function EmployeeList({ onAddClick, onEditClick, onDetailClick }) {
   const dispatch = useDispatch();
-  const { list: employees, status, error, searchTerm, departmentFilter } = useSelector(
+  const { list: employees, departments, status, error, searchTerm, departmentFilter } = useSelector(
     (state) => state.employees
   );
+
+  // Tải danh sách phòng ban từ CSDL
+  useEffect(() => {
+    dispatch(fetchDepartments());
+  }, [dispatch]);
 
   // Gọi API lấy danh sách nhân viên khi search term hoặc bộ lọc phòng ban thay đổi
   useEffect(() => {
@@ -76,9 +80,10 @@ export default function EmployeeList({ onAddClick, onEditClick, onDetailClick })
             onChange={handleDepartmentChange}
             className="select-control"
           >
-            {DEPARTMENTS.map((dept) => (
-              <option key={dept} value={dept}>
-                {dept === 'ALL' ? 'Tất cả phòng ban' : `Phòng ${dept}`}
+            <option value="ALL">Tất cả phòng ban</option>
+            {departments.map((dept) => (
+              <option key={dept.id} value={dept.name}>
+                Phòng {dept.name}
               </option>
             ))}
           </select>
@@ -147,7 +152,7 @@ export default function EmployeeList({ onAddClick, onEditClick, onDetailClick })
                     </div>
                   </td>
                   <td>
-                    <span className="badge badge-dept">{employee.department}</span>
+                    <span className="badge badge-dept">{employee.department?.name}</span>
                   </td>
                   <td>{employee.position}</td>
                   <td>

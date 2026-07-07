@@ -69,7 +69,7 @@ export default function EmployeeDetail({ employee, onClose }) {
                   <Landmark size={16} style={{ color: 'var(--primary)' }} />
                   <span className="detail-label">Phòng ban:</span>
                 </div>
-                <span className="badge badge-dept">{employee.department}</span>
+                <span className="badge badge-dept">{employee.department?.name}</span>
               </div>
 
               <div className="detail-info-row">

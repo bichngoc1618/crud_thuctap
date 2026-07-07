@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useDispatch } from 'react-redux';
-import { addEmployee, updateEmployee } from '../store/employeeSlice';
+import { useDispatch, useSelector } from 'react-redux';
+import { addEmployee, updateEmployee, fetchDepartments } from '../store/employeeSlice';
 import { X, Save } from 'lucide-react';
 
-const DEPARTMENTS = ['Training', 'HR', 'IT', 'Sales', 'Marketing', 'Finance'];
 const STATUSES = [
   { value: 'ACTIVE', label: 'Hoạt động' },
   { value: 'INACTIVE', label: 'Tạm nghỉ' }
@@ -11,6 +10,7 @@ const STATUSES = [
 
 export default function EmployeeForm({ employee, onClose }) {
   const dispatch = useDispatch();
+  const { departments } = useSelector((state) => state.employees);
   const isEdit = !!employee;
 
   const [formData, setFormData] = useState({
@@ -27,12 +27,18 @@ export default function EmployeeForm({ employee, onClose }) {
   const [submitError, setSubmitError] = useState('');
 
   useEffect(() => {
+    if (departments.length === 0) {
+      dispatch(fetchDepartments());
+    }
+  }, [dispatch, departments.length]);
+
+  useEffect(() => {
     if (employee) {
       setFormData({
         name: employee.name || '',
         email: employee.email || '',
         phone: employee.phone || '',
-        department: employee.department || 'Training',
+        department: (employee.department && typeof employee.department === 'object') ? employee.department.name : (employee.department || 'Training'),
         position: employee.position || '',
         salary: employee.salary || '',
         status: employee.status || 'ACTIVE'
@@ -81,6 +87,7 @@ export default function EmployeeForm({ employee, onClose }) {
 
     const dataToSend = {
       ...formData,
+      department: { name: formData.department },
       salary: formData.salary ? Number(formData.salary) : 0
     };
 
@@ -170,8 +177,8 @@ export default function EmployeeForm({ employee, onClose }) {
                   className="select-control"
                   style={{ width: '100%', minWidth: 'unset' }}
                 >
-                  {DEPARTMENTS.map((dept) => (
-                    <option key={dept} value={dept}>{dept}</option>
+                  {departments.map((dept) => (
+                    <option key={dept.id} value={dept.name}>{dept.name}</option>
                   ))}
                 </select>
               </div>

@@ -1,6 +1,8 @@
 package com.example.backend.service.impl;
 
+import com.example.backend.model.Department;
 import com.example.backend.model.Employee;
+import com.example.backend.repository.DepartmentRepository;
 import com.example.backend.repository.EmployeeRepository;
 import com.example.backend.service.EmployeeService;
 import org.springframework.stereotype.Service;
@@ -11,10 +13,12 @@ import java.util.List;
 public class EmployeeServiceImpl implements EmployeeService {
 
     private final EmployeeRepository employeeRepository;
+    private final DepartmentRepository departmentRepository;
 
     // Sử dụng Constructor Injection thay vì @Autowired trực tiếp trên thuộc tính (Khuyến nghị của Spring)
-    public EmployeeServiceImpl(EmployeeRepository employeeRepository) {
+    public EmployeeServiceImpl(EmployeeRepository employeeRepository, DepartmentRepository departmentRepository) {
         this.employeeRepository = employeeRepository;
+        this.departmentRepository = departmentRepository;
     }
 
     @Override
@@ -30,13 +34,10 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Override
     public Employee createEmployee(Employee employee) {
-        // Kiểm tra trùng lặp email (bổ sung business logic)
-        employeeRepository.findAll().stream()
-                .filter(e -> e.getEmail().equalsIgnoreCase(employee.getEmail()))
-                .findAny()
-                .ifPresent(e -> {
-                    throw new RuntimeException("Email '" + employee.getEmail() + "' đã tồn tại trong hệ thống!");
-                });
+        if (employeeRepository.existsByEmailIgnoreCase(employee.getEmail())) {
+            throw new RuntimeException("Email '" + employee.getEmail() + "' đã tồn tại trong hệ thống!");
+        }
+        employee.setDepartment(resolveDepartment(employee.getDepartment()));
         return employeeRepository.save(employee);
     }
 
@@ -44,23 +45,36 @@ public class EmployeeServiceImpl implements EmployeeService {
     public Employee updateEmployee(Long id, Employee employeeDetails) {
         Employee employee = getEmployeeById(id);
         
-        // Kiểm tra email trùng với người khác
-        employeeRepository.findAll().stream()
-                .filter(e -> e.getEmail().equalsIgnoreCase(employeeDetails.getEmail()) && !e.getId().equals(id))
-                .findAny()
-                .ifPresent(e -> {
-                    throw new RuntimeException("Email '" + employeeDetails.getEmail() + "' đã được sử dụng bởi nhân viên khác!");
-                });
+        if (employeeRepository.existsByEmailIgnoreCaseAndIdNot(employeeDetails.getEmail(), id)) {
+            throw new RuntimeException("Email '" + employeeDetails.getEmail() + "' đã được sử dụng bởi nhân viên khác!");
+        }
 
         employee.setName(employeeDetails.getName());
         employee.setEmail(employeeDetails.getEmail());
         employee.setPhone(employeeDetails.getPhone());
-        employee.setDepartment(employeeDetails.getDepartment());
+        employee.setDepartment(resolveDepartment(employeeDetails.getDepartment()));
         employee.setPosition(employeeDetails.getPosition());
         employee.setSalary(employeeDetails.getSalary());
         employee.setStatus(employeeDetails.getStatus());
 
         return employeeRepository.save(employee);
+    }
+
+    private Department resolveDepartment(Department department) {
+        if (department == null) {
+            throw new RuntimeException("Vui lòng chọn phòng ban hợp lệ!");
+        }
+        Department dept = null;
+        if (department.getId() != null) {
+            dept = departmentRepository.findById(department.getId()).orElse(null);
+        }
+        if (dept == null && department.getName() != null) {
+            dept = departmentRepository.findByNameIgnoreCase(department.getName()).orElse(null);
+        }
+        if (dept == null) {
+            throw new RuntimeException("Phòng ban không tồn tại trong hệ thống!");
+        }
+        return dept;
     }
 
     @Override
@@ -82,6 +96,6 @@ public class EmployeeServiceImpl implements EmployeeService {
         if (department == null || department.trim().isEmpty() || department.equalsIgnoreCase("ALL")) {
             return employeeRepository.findAll();
         }
-        return employeeRepository.findByDepartmentIgnoreCase(department);
+        return employeeRepository.findByDepartmentNameIgnoreCase(department);
     }
 }

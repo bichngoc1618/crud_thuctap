@@ -1,6 +1,24 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
 const API_URL = 'http://localhost:8080/api/employees';
+const DEPT_API_URL = 'http://localhost:8080/api/departments';
+
+// Thunk lấy danh sách phòng ban từ CSDL
+export const fetchDepartments = createAsyncThunk(
+  'employees/fetchDepartments',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await fetch(DEPT_API_URL);
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || 'Không thể lấy danh sách phòng ban!');
+      }
+      return await response.json();
+    } catch (error) {
+      return rejectWithValue(error.message);
+    }
+  }
+);
 
 // Thunk lấy danh sách nhân viên (hỗ trợ tìm kiếm & lọc phòng ban)
 export const fetchEmployees = createAsyncThunk(
@@ -96,6 +114,7 @@ export const deleteEmployee = createAsyncThunk(
 
 const initialState = {
   list: [],
+  departments: [],
   status: 'idle', // 'idle' | 'loading' | 'succeeded' | 'failed'
   error: null,
   selectedEmployee: null,
@@ -125,6 +144,10 @@ const employeeSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      // Fetch Departments
+      .addCase(fetchDepartments.fulfilled, (state, action) => {
+        state.departments = action.payload;
+      })
       // Fetch Employees
       .addCase(fetchEmployees.pending, (state) => {
         state.status = 'loading';

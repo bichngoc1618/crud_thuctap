@@ -27,8 +27,9 @@ public class Employee {
     @Column(name = "phone")
     private String phone;
 
-    @Column(name = "department", nullable = false)
-    private String department;
+    @ManyToOne
+    @JoinColumn(name = "department_id", nullable = false)
+    private Department department;
 
     @Column(name = "position", nullable = false)
     private String position;
